@@ -1,0 +1,1466 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ZFARM Admin Panel</title>
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f3f5f4;
+      --surface: #ffffff;
+      --surface2: #f7f9f8;
+      --fg: #101613;
+      --fg2: #5b6660;
+      --fg3: #8a948e;
+      --sep: rgba(16, 22, 19, 0.10);
+      --accent: #1b7a33;
+      --accent2: #125823;
+      --accent-soft: rgba(27, 122, 51, 0.11);
+      --accent-fg: #ffffff;
+      --ok: #1b8a3b;
+      --ok-bg: rgba(27, 138, 59, 0.12);
+      --warn: #b46200;
+      --warn-bg: rgba(255, 149, 0, 0.15);
+      --info: #0b66d1;
+      --info-bg: rgba(11, 102, 209, 0.12);
+      --red: #d92d20;
+      --red-bg: rgba(217, 45, 32, 0.12);
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.05), 0 8px 24px rgba(0, 0, 0, 0.03);
+      --radius: 16px;
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0b0e0c;
+      --surface: #141916;
+      --surface2: #1b221e;
+      --fg: #f1f5f2;
+      --fg2: #9aa79f;
+      --fg3: #68736c;
+      --sep: rgba(255, 255, 255, 0.09);
+      --accent: #38c25c;
+      --accent2: #249142;
+      --accent-soft: rgba(56, 194, 92, 0.16);
+      --accent-fg: #05210c;
+      --ok: #46d96c;
+      --ok-bg: rgba(70, 217, 108, 0.15);
+      --warn: #ffb340;
+      --warn-bg: rgba(255, 179, 64, 0.16);
+      --info: #62b1ff;
+      --info-bg: rgba(98, 177, 255, 0.16);
+      --red: #ff6961;
+      --red-bg: rgba(255, 105, 97, 0.16);
+      --shadow: 0 8px 26px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--fg); -webkit-font-smoothing: antialiased; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; background: none; border: 0; }
+    a { color: inherit; text-decoration: none; }
+
+    .layout { display: grid; grid-template-columns: 256px minmax(0, 1fr); min-height: 100vh; }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--sep);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 4px 8px; }
+    .brand img { width: 38px; height: 38px; border-radius: 11px; box-shadow: 0 6px 14px rgba(27, 122, 51, 0.25); }
+    .brand b { display: block; font-size: 17px; letter-spacing: -0.4px; }
+    .brand span { font-size: 11.5px; color: var(--fg2); font-weight: 500; }
+
+    .nav-list { display: flex; flex-direction: column; gap: 3px; flex: 1; }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--fg2);
+      transition: background 0.14s ease, color 0.14s ease;
+      text-align: left;
+      width: 100%;
+    }
+    .nav-item:hover { background: var(--surface2); color: var(--fg); }
+    .nav-item.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+    .nav-item .nbadge {
+      margin-left: auto;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: var(--red-bg);
+      color: var(--red);
+    }
+    .nav-item .nbadge.ok { background: var(--accent-soft); color: var(--accent); }
+
+    .side-foot {
+      border-top: 1px solid var(--sep);
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .sync-chip {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+      color: var(--fg2);
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: var(--surface2);
+    }
+    .dot-live { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; box-shadow: 0 0 0 3px var(--ok-bg); }
+
+    /* Main */
+    .main { display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 26px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--sep);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .topbar h1 { font-size: 20px; letter-spacing: -0.4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .topbar-sub { font-size: 12.5px; color: var(--fg2); }
+    .topbar-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .menu-btn { display: none; width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--sep); place-items: center; background: var(--surface); }
+
+    .content { padding: 22px 26px 40px; display: flex; flex-direction: column; gap: 18px; max-width: 1380px; width: 100%; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border-radius: 11px;
+      font-size: 13.5px;
+      font-weight: 600;
+      background: var(--accent);
+      color: var(--accent-fg);
+      transition: transform 0.1s ease, opacity 0.14s ease;
+      white-space: nowrap;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn.ghost { background: var(--surface2); color: var(--fg); border: 1px solid var(--sep); }
+    .btn.soft { background: var(--accent-soft); color: var(--accent); }
+    .btn.warn { background: var(--warn-bg); color: var(--warn); }
+    .btn.danger { background: var(--red-bg); color: var(--red); }
+    .btn.sm { padding: 6px 10px; font-size: 12.5px; border-radius: 9px; }
+
+    /* Cards & Grid */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--sep);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .kpi { display: flex; flex-direction: column; gap: 6px; }
+    .kpi-top { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: var(--fg2); font-weight: 500; }
+    .kpi-ic { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+    .kpi-ic.blue { background: var(--info-bg); color: var(--info); }
+    .kpi-ic.warn { background: var(--warn-bg); color: var(--warn); }
+    .kpi-ic.red { background: var(--red-bg); color: var(--red); }
+    .kpi-val { font-size: 25px; font-weight: 800; letter-spacing: -0.7px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 12px; color: var(--fg2); }
+
+    .grid-2 { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; }
+    .grid-eq { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+
+    .card-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .card-h h2 { font-size: 15.5px; font-weight: 700; letter-spacing: -0.2px; }
+    .card-h p { font-size: 12.5px; color: var(--fg2); }
+
+    /* Pills */
+    .pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+    .pill.ok { background: var(--ok-bg); color: var(--ok); }
+    .pill.warn { background: var(--warn-bg); color: var(--warn); }
+    .pill.info { background: var(--info-bg); color: var(--info); }
+    .pill.red { background: var(--red-bg); color: var(--red); }
+    .pill.muted { background: var(--surface2); color: var(--fg2); }
+
+    /* Forms & Toolbar */
+    .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    .in, .sel, .ta {
+      background: var(--surface2);
+      border: 1px solid var(--sep);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.14s ease;
+    }
+    .in:focus, .sel:focus, .ta:focus { border-color: var(--accent); }
+    .search-in { min-width: 220px; flex: 1; max-width: 340px; }
+    .ta { width: 100%; min-height: 76px; resize: vertical; }
+    .field { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--fg2); font-weight: 600; }
+    .field > .in, .field > .sel, .field > .ta { color: var(--fg); font-weight: 500; width: 100%; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+
+    /* Segmented */
+    .seg { display: inline-flex; background: var(--surface2); border: 1px solid var(--sep); border-radius: 11px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+    .seg button { padding: 6px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 600; color: var(--fg2); }
+    .seg button.on { background: var(--surface); color: var(--fg); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+
+    /* Table */
+    .tbl-wrap { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th {
+      text-align: left;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--fg2);
+      font-weight: 600;
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--sep);
+      white-space: nowrap;
+    }
+    td { padding: 11px 10px; border-bottom: 1px solid var(--sep); vertical-align: middle; }
+    tr:last-child td { border-bottom: 0; }
+    tr:hover td { background: var(--surface2); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+    .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .item-cell { display: flex; align-items: center; gap: 10px; min-width: 180px; }
+    .thumb {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--surface2);
+      display: grid;
+      place-items: center;
+      font-size: 19px;
+      overflow: hidden;
+      flex: none;
+    }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .item-cell small { display: block; color: var(--fg2); font-size: 12px; }
+    .row-acts { display: flex; gap: 6px; align-items: center; flex-wrap: nowrap; }
+
+    /* Chart */
+    .chart-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; align-items: end; height: 170px; padding-top: 12px; }
+    .bar-col { display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+    .bar-val { font-size: 10.5px; color: var(--fg2); font-variant-numeric: tabular-nums; }
+    .bar-fill { width: 100%; max-width: 38px; border-radius: 8px 8px 4px 4px; background: linear-gradient(180deg, var(--accent), var(--accent2)); min-height: 6px; transition: height 0.35s ease; }
+    .bar-lbl { font-size: 11.5px; color: var(--fg2); font-weight: 500; }
+
+    .cat-list { display: flex; flex-direction: column; gap: 10px; }
+    .cat-row { display: flex; flex-direction: column; gap: 4px; }
+    .cat-row-top { display: flex; justify-content: space-between; font-size: 13px; }
+    .progress { height: 7px; border-radius: 99px; background: var(--surface2); overflow: hidden; }
+    .progress > i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+
+    /* Activity */
+    .act-list { display: flex; flex-direction: column; }
+    .act-item { display: flex; align-items: center; gap: 11px; padding: 10px 0; border-bottom: 1px solid var(--sep); }
+    .act-item:last-child { border-bottom: 0; }
+    .act-ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--surface2); color: var(--accent); flex: none; font-size: 15px; }
+    .act-body { flex: 1; min-width: 0; }
+    .act-body b { display: block; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .act-body span { font-size: 12px; color: var(--fg2); }
+
+    /* Wallet Hero */
+    .wallet-banner {
+      background: linear-gradient(135deg, #1d8d3b 0%, #0f5623 100%);
+      color: #fff;
+      border-radius: 18px;
+      padding: 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .wallet-banner small { opacity: 0.82; font-size: 12.5px; display: block; margin-bottom: 4px; }
+    .wallet-banner .big { font-size: 34px; font-weight: 800; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+    .wallet-banner-stats { display: flex; gap: 22px; flex-wrap: wrap; }
+    .wallet-banner-stats div b { display: block; font-size: 18px; }
+
+    /* NIC Verification preview */
+    .nic-imgs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+    .nic-imgs img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 10px; border: 1px solid var(--sep); }
+
+    /* Modal */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 90;
+      padding: 18px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--sep);
+      border-radius: 18px;
+      max-width: 520px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal-h { display: flex; align-items: center; justify-content: space-between; }
+    .modal-h h3 { font-size: 17px; }
+    .modal-f { display: flex; justify-content: flex-end; gap: 8px; padding-top: 6px; border-top: 1px solid var(--sep); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: #101613;
+      color: #fff;
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      font-weight: 600;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+      transform: translateY(20px);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+      z-index: 120;
+    }
+    :root[data-theme="dark"] .toast { background: #26312a; border: 1px solid var(--sep); }
+    .toast.on { transform: translateY(0); opacity: 1; }
+
+    .empty { text-align: center; padding: 34px 16px; color: var(--fg2); font-size: 14px; }
+    .empty b { display: block; color: var(--fg); margin-bottom: 4px; font-size: 15px; }
+
+    /* Responsive */
+    .side-scrim { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 40; }
+    @media (max-width: 1080px) {
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2, .grid-eq { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 820px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 268px;
+        transform: translateX(-102%);
+        transition: transform 0.22s ease;
+        z-index: 50;
+      }
+      .sidebar.open { transform: translateX(0); }
+      .side-scrim.open { display: block; }
+      .menu-btn { display: grid; }
+      .topbar { padding: 14px 16px; }
+      .content { padding: 16px 16px 34px; }
+      .form-grid, .nic-imgs { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <div id="side-scrim" class="side-scrim" onclick="toggleSide(false)"></div>
+    <aside id="sidebar" class="sidebar" aria-label="Admin navigation">
+      <div class="brand">
+        <img src="icons/apple-touch-icon.png" alt="ZFARM">
+        <div>
+          <b>ZFARM Admin</b>
+          <span>Marketplace Console</span>
+        </div>
+      </div>
+
+      <nav class="nav-list" id="nav-list"></nav>
+
+      <div class="side-foot">
+        <div class="sync-chip"><span class="dot-live"></span><span>Synced with <code>zf_state_v2</code></span></div>
+        <a class="btn ghost sm" href="index.html">↗ Open ZFARM App</a>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-btn" onclick="toggleSide(true)" aria-label="Menu">☰</button>
+          <div>
+            <h1 id="page-title">Dashboard</h1>
+            <div class="topbar-sub" id="page-sub">Live overview of ZFARM marketplace data</div>
+          </div>
+        </div>
+        <div class="topbar-acts">
+          <button class="btn ghost sm" onclick="syncFromStorage(true)" title="Reload latest state from app">↻ Sync</button>
+          <button class="btn ghost sm" onclick="toggleTheme()" id="theme-btn">☾ Dark</button>
+        </div>
+      </header>
+
+      <main class="content" id="content"></main>
+    </div>
+  </div>
+
+  <div id="modal-bg" class="modal-bg" onclick="if(event.target===this)closeModal()">
+    <div class="modal" id="modal"></div>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Reuse ZFARM catalog & photo definitions without mounting the mobile app shell -->
+  <script src="js/data.js"></script>
+  <script src="js/photos.js"></script>
+  <script>
+    'use strict';
+
+    const STATE_KEY = 'zf_state_v2';
+    const THEME_KEY = 'zf_admin_theme';
+    const $ = (s, r = document) => r.querySelector(s);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const tr = x => Array.isArray(x) ? x[0] : (x ?? '');
+    const lkr = n => 'LKR ' + Math.round(+n || 0).toLocaleString('en-US');
+    const fmtDT = ts => {
+      try {
+        const ms = ts > 0 ? ts : Date.now() + (ts || 0) * 6e4;
+        return new Date(ms).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      } catch (e) { return ''; }
+    };
+    const ST_LABELS = ['Pending', 'Confirmed', 'Processing', 'Dispatched', 'Completed'];
+    const ST_PILL = ['warn', 'info', 'info', 'info', 'ok'];
+    const BK_PILL = { pending: 'warn', approved: 'info', confirmed: 'ok', handed: 'ok', done: 'ok', cancelled: 'red' };
+
+    let state = { tab: 'overview', orderTab: 'buyer', prodFilter: 'all', prodQ: '', eqQ: '', wFilter: 'all' };
+    let rawSnap = {};
+    let data = {
+      products: [],
+      equip: [],
+      sellers: [],
+      orders: [],
+      sOrders: [],
+      bookings: [],
+      accounts: [],
+      notifs: [],
+      wallet: { balance: 25000, banks: [], cards: [], txns: [] },
+      gross: 428500,
+      withdrawn: 120000,
+      eEarn: 96000,
+      commission: 5,
+      verif: 0,
+      verifData: null,
+      user: {}
+    };
+
+    const distName = id => {
+      const d = (typeof DIST !== 'undefined' ? DIST : []).find(x => x.id === id);
+      return d ? tr(d.n) : (id || '—');
+    };
+    const catName = id => {
+      const c = (typeof CATS !== 'undefined' ? CATS : []).find(x => x.id === id);
+      return c ? tr(c.n) : (id || '—');
+    };
+    const ecatName = id => {
+      const c = (typeof ECATS !== 'undefined' ? ECATS : []).find(x => x.id === id);
+      return c ? tr(c.n) : (id || '—');
+    };
+    const sellerName = id => {
+      const s = data.sellers.find(x => x.id === id);
+      return s ? s.name : (id === 'me' ? (data.user.name || 'My Store') : id || '—');
+    };
+    const pPhoto = p => (p && (p.photo || (typeof ITEM_PHOTOS !== 'undefined' && ITEM_PHOTOS['p' + p.id]))) || '';
+    const ePhoto = e => (e && (e.photo || (typeof ITEM_PHOTOS !== 'undefined' && ITEM_PHOTOS[e.id]))) || '';
+
+    /* ---- Storage Sync ---- */
+    function loadSnap() {
+      try {
+        const str = localStorage.getItem(STATE_KEY);
+        rawSnap = str ? (JSON.parse(str) || {}) : {};
+      } catch (e) {
+        rawSnap = {};
+      }
+
+      const baseP = (typeof PRODUCTS !== 'undefined' ? PRODUCTS : []).map(x => ({ ...x }));
+      const patch = rawSnap.productPatch || {};
+      baseP.forEach(p => {
+        const pt = patch[p.id];
+        if (pt == null) return;
+        if (typeof pt === 'number') {
+          p.stock = pt;
+          if (p.stock <= 0) { p.live = false; p.soldOut = true; }
+        } else {
+          if (pt.stock != null) p.stock = pt.stock;
+          if (pt.live !== undefined) p.live = pt.live;
+          if (pt.soldOut !== undefined) p.soldOut = pt.soldOut;
+        }
+      });
+      const customP = Array.isArray(rawSnap.customProducts) ? rawSnap.customProducts.map(x => ({ ...x })) : [];
+
+      const baseE = (typeof EQUIP !== 'undefined' ? EQUIP : []).map(x => ({ ...x }));
+      const customE = Array.isArray(rawSnap.customEquip) ? rawSnap.customEquip.map(x => ({ ...x })) : [];
+
+      const baseS = (typeof SELLERS !== 'undefined' ? SELLERS : []).map(x => ({ ...x }));
+      const me = baseS.find(s => s.id === 'me');
+      if (me && rawSnap.verif !== undefined) me.v = rawSnap.verif === 2 ? 1 : 0;
+
+      data = {
+        products: [...customP, ...baseP],
+        equip: [...customE, ...baseE],
+        sellers: baseS,
+        orders: Array.isArray(rawSnap.orders) ? rawSnap.orders : [],
+        sOrders: Array.isArray(rawSnap.sOrders) ? rawSnap.sOrders : (typeof SORDERS !== 'undefined' ? SORDERS.map(x => ({ ...x })) : []),
+        bookings: Array.isArray(rawSnap.bookings) ? rawSnap.bookings : [],
+        accounts: Array.isArray(rawSnap.accounts) ? rawSnap.accounts : [],
+        notifs: Array.isArray(rawSnap.notifs) ? rawSnap.notifs : (typeof NOTIFS !== 'undefined' ? NOTIFS.map(x => ({ ...x })) : []),
+        pools: Array.isArray(rawSnap.pools) ? rawSnap.pools : (typeof POOLS !== 'undefined' ? POOLS.map(x => ({ ...x })) : []),
+        harvests: Array.isArray(rawSnap.harvests) ? rawSnap.harvests : (typeof HARVESTS !== 'undefined' ? HARVESTS.map(x => ({ ...x })) : []),
+        wallet: (rawSnap.wallet && typeof rawSnap.wallet === 'object') ? {
+          balance: Number(rawSnap.wallet.balance) || 0,
+          hideBal: !!rawSnap.wallet.hideBal,
+          banks: Array.isArray(rawSnap.wallet.banks) ? rawSnap.wallet.banks : [],
+          cards: Array.isArray(rawSnap.wallet.cards) ? rawSnap.wallet.cards : [],
+          txns: Array.isArray(rawSnap.wallet.txns) ? rawSnap.wallet.txns : []
+        } : { balance: 25000, hideBal: false, banks: [], cards: [], txns: [] },
+        gross: rawSnap.gross != null ? Number(rawSnap.gross) : 428500,
+        withdrawn: rawSnap.withdrawn != null ? Number(rawSnap.withdrawn) : 120000,
+        eEarn: rawSnap.eEarn != null ? Number(rawSnap.eEarn) : 96000,
+        commission: (rawSnap.commission != null && !Number.isNaN(Number(rawSnap.commission))) ? Math.max(0, Math.min(50, Number(rawSnap.commission))) : 5,
+        verif: Number(rawSnap.verif) || 0,
+        verifData: rawSnap.verifData || null,
+        user: rawSnap.user || {},
+        authed: !!rawSnap.authed,
+        nextId: Number(rawSnap.nextId) || 200
+      };
+    }
+
+    function saveSnap() {
+      rawSnap.customProducts = data.products.filter(p => p.seller === 'me');
+      rawSnap.productPatch = data.products.filter(p => p.seller !== 'me').reduce((m, p) => {
+        m[p.id] = { stock: p.stock, live: p.live, soldOut: !!p.soldOut };
+        return m;
+      }, {});
+      rawSnap.customEquip = data.equip.filter(e => e.owner === 'me');
+      rawSnap.orders = data.orders;
+      rawSnap.sOrders = data.sOrders;
+      rawSnap.bookings = data.bookings;
+      rawSnap.notifs = data.notifs.slice(0, 60);
+      rawSnap.wallet = data.wallet;
+      rawSnap.gross = data.gross;
+      rawSnap.withdrawn = data.withdrawn;
+      rawSnap.eEarn = data.eEarn;
+      rawSnap.commission = data.commission;
+      rawSnap.verif = data.verif;
+      rawSnap.verifData = data.verifData;
+      rawSnap.nextId = data.nextId;
+      try {
+        localStorage.setItem(STATE_KEY, JSON.stringify(rawSnap));
+        return true;
+      } catch (e) {
+        toast('Failed to save (storage quota exceeded)');
+        return false;
+      }
+    }
+
+    function pushNotif(ic, c, msg) {
+      data.notifs.unshift({ id: 'n' + data.nextId++, ic, c, t: [msg, msg, msg], ts: Date.now(), read: 0 });
+    }
+
+    function syncFromStorage(announce = false) {
+      loadSnap();
+      render();
+      if (announce) toast('Synced with ZFARM storage');
+    }
+
+    window.addEventListener('storage', e => {
+      if (e.key === STATE_KEY) syncFromStorage(false);
+    });
+
+    /* ---- Theme ---- */
+    function applyTheme(t) {
+      document.documentElement.setAttribute('data-theme', t);
+      localStorage.setItem(THEME_KEY, t);
+      const b = $('#theme-btn');
+      if (b) b.textContent = t === 'dark' ? '☀ Light' : '☾ Dark';
+    }
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute('data-theme') || 'light';
+      applyTheme(cur === 'dark' ? 'light' : 'dark');
+    }
+    const initTheme = localStorage.getItem(THEME_KEY) || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    applyTheme(initTheme);
+
+    /* ---- UI Helpers ---- */
+    let _tt;
+    function toast(msg) {
+      const el = $('#toast');
+      el.textContent = msg;
+      el.classList.add('on');
+      clearTimeout(_tt);
+      _tt = setTimeout(() => el.classList.remove('on'), 2600);
+    }
+    function toggleSide(open) {
+      $('#sidebar').classList.toggle('open', open);
+      $('#side-scrim').classList.toggle('open', open);
+    }
+    function openModal(html) {
+      $('#modal').innerHTML = html;
+      $('#modal-bg').classList.add('open');
+    }
+    function closeModal() {
+      $('#modal-bg').classList.remove('open');
+      $('#modal').innerHTML = '';
+    }
+    function setTab(tab) {
+      state.tab = tab;
+      toggleSide(false);
+      render();
+    }
+
+    /* ---- Navigation ---- */
+    function renderNav() {
+      const pendOrders = data.orders.filter(o => !o.cancelled && o.status < 2).length + data.sOrders.filter(o => o.st === 0).length;
+      const pendVerif = data.verif === 1 ? 1 : 0;
+      const lowStock = data.products.filter(p => p.stock > 0 && p.stock < 20).length;
+      const items = [
+        ['overview', '📊', 'Dashboard', ''],
+        ['orders', '🧾', 'Orders & Bookings', pendOrders || ''],
+        ['products', '🥬', 'Products', lowStock ? `${lowStock} low` : '', lowStock ? '' : 'ok'],
+        ['equipment', '🚜', 'Equipment', ''],
+        ['users', '🛡️', 'Users & NIC', pendVerif || ''],
+        ['wallet', '💳', 'Wallet & Payouts', ''],
+        ['notifs', '🔔', 'Broadcasts', ''],
+        ['settings', '⚙️', 'Data & Backup', '']
+      ];
+      $('#nav-list').innerHTML = items.map(([k, ic, lbl, b, bc]) =>
+        `<button class="nav-item ${state.tab === k ? 'on' : ''}" onclick="setTab('${k}')">
+          <span>${ic}</span><span>${lbl}</span>
+          ${b ? `<span class="nbadge ${bc || ''}">${b}</span>` : ''}
+        </button>`
+      ).join('');
+    }
+
+    /* ---- Views ---- */
+    function viewOverview() {
+      const liveProds = data.products.filter(p => p.live && p.stock > 0).length;
+      const soldOut = data.products.filter(p => p.stock <= 0).length;
+      const activeOrders = data.orders.filter(o => !o.cancelled && o.status < 4).length + data.sOrders.filter(o => o.st >= 0 && o.st < 4).length;
+      const buyerRev = data.orders.filter(o => !o.cancelled).reduce((a, o) => a + (+o.total || 0), 0);
+      const totalRev = data.gross + buyerRev;
+
+      const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      const vals = [32000, 18000, 45000, 27000, 60000, 38000, Math.max(52000, buyerRev || 52000)];
+      const maxV = Math.max(...vals, 1);
+
+      const catCounts = {};
+      data.products.forEach(p => { catCounts[p.cat] = (catCounts[p.cat] || 0) + 1; });
+      const topCats = Object.entries(catCounts).sort((a, b) => b[1] - a[1]).slice(0, 6);
+      const maxC = Math.max(...topCats.map(x => x[1]), 1);
+
+      const recent = [
+        ...data.orders.slice(0, 3).map(o => ({ ic: '🧾', t: `Buyer order ${o.id}`, s: `${lkr(o.total)} · ${ST_LABELS[o.status] || 'Pending'}`, ts: o.ts?.[0] || Date.now(), p: o.cancelled ? 'red' : ST_PILL[o.status], lbl: o.cancelled ? 'Cancelled' : ST_LABELS[o.status] })),
+        ...data.wallet.txns.slice(0, 3).map(tx => ({ ic: tx.dir === 'in' ? '↓' : '↑', t: tr(tx.title), s: `${tx.ref || tx.id} · ${tx.dir === 'in' ? '+' : '−'}${lkr(tx.amt)}`, ts: tx.ts, p: tx.dir === 'in' ? 'ok' : 'muted', lbl: tx.dir === 'in' ? 'Credit' : 'Debit' }))
+      ].sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 6);
+
+      return `
+        <div class="kpis">
+          <div class="card kpi">
+            <div class="kpi-top"><span>Total Revenue</span><span class="kpi-ic">💰</span></div>
+            <div class="kpi-val">${lkr(totalRev)}</div>
+            <div class="kpi-sub">Commission: <b>${data.commission}%</b> (${lkr(Math.round((data.gross + data.eEarn) * data.commission / 100))})</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-top"><span>Active Orders</span><span class="kpi-ic blue">🧾</span></div>
+            <div class="kpi-val">${activeOrders}</div>
+            <div class="kpi-sub">${data.orders.length} buyer · ${data.sOrders.length} seller · ${data.bookings.length} rentals</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-top"><span>Wallet Balance</span><span class="kpi-ic warn">💳</span></div>
+            <div class="kpi-val">${lkr(data.wallet.balance)}</div>
+            <div class="kpi-sub">${data.wallet.txns.length} recorded transactions</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-top"><span>Live Products</span><span class="kpi-ic ${soldOut ? 'red' : ''}">🥬</span></div>
+            <div class="kpi-val">${liveProds} / ${data.products.length}</div>
+            <div class="kpi-sub">${soldOut} sold out · ${data.equip.length} machines</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-h">
+              <div><h2>7-Day Revenue Pulse</h2><p>Combined marketplace GMV trend (LKR)</p></div>
+              <span class="pill ok">Live</span>
+            </div>
+            <div class="chart-bars">
+              ${vals.map((v, i) => `
+                <div class="bar-col">
+                  <span class="bar-val">${Math.round(v / 1000)}k</span>
+                  <div class="bar-fill" style="height:${Math.max(8, Math.round(v / maxV * 124))}px"></div>
+                  <span class="bar-lbl">${days[i]}</span>
+                </div>`).join('')}
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-h">
+              <div><h2>Catalog by Category</h2><p>Active & paused product distribution</p></div>
+            </div>
+            <div class="cat-list">
+              ${topCats.map(([cid, cnt]) => `
+                <div class="cat-row">
+                  <div class="cat-row-top"><b>${esc(catName(cid))}</b><span>${cnt} items</span></div>
+                  <div class="progress"><i style="width:${Math.round(cnt / maxC * 100)}%"></i></div>
+                </div>`).join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-h">
+              <div><h2>Recent Activity</h2><p>Orders & wallet ledger synced from the app</p></div>
+              <button class="btn ghost sm" onclick="setTab('wallet')">View ledger</button>
+            </div>
+            <div class="act-list">
+              ${recent.length ? recent.map(r => `
+                <div class="act-item">
+                  <span class="act-ic">${r.ic}</span>
+                  <div class="act-body"><b>${esc(r.t)}</b><span>${esc(r.s)} · ${fmtDT(r.ts)}</span></div>
+                  <span class="pill ${r.p}">${r.lbl}</span>
+                </div>`).join('') : '<div class="empty">No activity recorded yet.</div>'}
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-h"><div><h2>Quick Actions</h2><p>Jump straight to common admin tasks</p></div></div>
+            <div style="display:flex;flex-direction:column;gap:9px">
+              <button class="btn soft" style="justify-content:flex-start" onclick="openAddProductModal()">＋ Add new product listing</button>
+              <button class="btn ghost" style="justify-content:flex-start" onclick="openWalletAdjustModal('in')">💳 Credit / adjust user wallet</button>
+              <button class="btn ghost" style="justify-content:flex-start" onclick="setTab('wallet')">％ Set platform commission (currently ${data.commission}%)</button>
+              <button class="btn ghost" style="justify-content:flex-start" onclick="setTab('users')">🛡️ Review NIC verification (${data.verif === 2 ? 'Verified' : data.verif === 1 ? 'Pending' : 'None'})</button>
+              <button class="btn ghost" style="justify-content:flex-start" onclick="setTab('notifs')">🔔 Send announcement to app bell</button>
+              <button class="btn ghost" style="justify-content:flex-start" onclick="exportBackup()">⬇ Export JSON backup</button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function viewOrders() {
+      let body = '';
+      if (state.orderTab === 'buyer') {
+        body = data.orders.length ? `<div class="tbl-wrap"><table>
+          <thead><tr><th>Order ID</th><th>Items</th><th>Route</th><th>Payment</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>${data.orders.map(o => `<tr>
+            <td class="mono"><b>${esc(o.id)}</b></td>
+            <td>${o.items.map(i => `${esc(tr(i.name))} ×${i.q}`).slice(0, 2).join(', ')}${o.items.length > 2 ? ` +${o.items.length - 2}` : ''}</td>
+            <td>${esc(distName(o.from))} → ${esc(distName(o.district))}</td>
+            <td><span class="pill ${o.pay === 'wallet' ? 'ok' : o.pay === 'online' ? 'info' : 'muted'}">${esc(o.pay || 'cod')}</span></td>
+            <td class="num"><b>${lkr(o.total)}</b></td>
+            <td><span class="pill ${o.cancelled ? 'red' : ST_PILL[o.status]}">${o.cancelled ? 'Cancelled' : ST_LABELS[o.status]}</span></td>
+            <td><div class="row-acts">
+              ${!o.cancelled && o.status < 4 ? `<button class="btn soft sm" onclick="advanceBuyerOrder('${esc(o.id)}')">Next step</button>` : ''}
+              ${!o.cancelled && o.status < 4 ? `<button class="btn danger sm" onclick="cancelBuyerOrder('${esc(o.id)}')">Cancel</button>` : ''}
+            </div></td>
+          </tr>`).join('')}</tbody></table></div>` : `<div class="empty"><b>No buyer orders yet</b>Place an order in ZFARM to manage it here.</div>`;
+      } else if (state.orderTab === 'seller') {
+        body = data.sOrders.length ? `<div class="tbl-wrap"><table>
+          <thead><tr><th>Order ID</th><th>Buyer</th><th>Items</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>${data.sOrders.map(o => `<tr>
+            <td class="mono"><b>${esc(o.id)}</b></td>
+            <td>${esc(o.buyer)}</td>
+            <td>${esc(o.items)}</td>
+            <td class="num"><b>${lkr(o.amt)}</b></td>
+            <td><span class="pill ${o.st < 0 ? 'red' : ST_PILL[o.st] || 'muted'}">${o.st < 0 ? 'Rejected' : ST_LABELS[o.st]}</span></td>
+            <td><div class="row-acts">
+              ${o.st === 0 ? `<button class="btn soft sm" onclick="setSellerOrder('${esc(o.id)}',1)">Accept</button><button class="btn danger sm" onclick="setSellerOrder('${esc(o.id)}',-1)">Reject</button>` : o.st > 0 && o.st < 4 ? `<button class="btn soft sm" onclick="setSellerOrder('${esc(o.id)}',${o.st + 1})">→ ${ST_LABELS[o.st + 1]}</button>` : ''}
+            </div></td>
+          </tr>`).join('')}</tbody></table></div>` : `<div class="empty"><b>No seller orders</b></div>`;
+      } else {
+        body = data.bookings.length ? `<div class="tbl-wrap"><table>
+          <thead><tr><th>Booking ID</th><th>Equipment</th><th>Dates</th><th>Deposit</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>${data.bookings.map(b => {
+            const eq = data.equip.find(e => e.id === b.eq);
+            return `<tr>
+              <td class="mono"><b>${esc(b.id)}</b></td>
+              <td>${esc(eq ? tr(eq.name) : b.eq)}</td>
+              <td>${esc(b.start)} → ${esc(b.end)} (${b.days}d)</td>
+              <td class="num">${lkr(b.dep)}${b.depPaidVia === 'wallet' ? ' · wallet' : ''}</td>
+              <td class="num"><b>${lkr(b.total)}</b></td>
+              <td><span class="pill ${BK_PILL[b.st] || 'muted'}">${esc(b.st)}</span></td>
+              <td><div class="row-acts">
+                ${b.st === 'pending' ? `<button class="btn soft sm" onclick="setBookingSt('${esc(b.id)}','approved')">Approve</button>` : ''}
+                ${b.st === 'confirmed' ? `<button class="btn soft sm" onclick="setBookingSt('${esc(b.id)}','handed')">Hand over</button>` : ''}
+                ${b.st === 'handed' ? `<button class="btn soft sm" onclick="setBookingSt('${esc(b.id)}','done')">Mark returned</button>` : ''}
+                ${['pending', 'approved'].includes(b.st) ? `<button class="btn danger sm" onclick="setBookingSt('${esc(b.id)}','cancelled')">Cancel</button>` : ''}
+              </div></td>
+            </tr>`;
+          }).join('')}</tbody></table></div>` : `<div class="empty"><b>No equipment bookings yet</b>Rental requests from the app appear here.</div>`;
+      }
+
+      return `<div class="card">
+        <div class="card-h">
+          <div class="seg">
+            <button class="${state.orderTab === 'buyer' ? 'on' : ''}" onclick="state.orderTab='buyer';render()">Buyer Orders (${data.orders.length})</button>
+            <button class="${state.orderTab === 'seller' ? 'on' : ''}" onclick="state.orderTab='seller';render()">Seller Orders (${data.sOrders.length})</button>
+            <button class="${state.orderTab === 'bookings' ? 'on' : ''}" onclick="state.orderTab='bookings';render()">Equipment Rentals (${data.bookings.length})</button>
+          </div>
+        </div>
+        ${body}
+      </div>`;
+    }
+
+    function viewProducts() {
+      const q = state.prodQ.trim().toLowerCase();
+      const list = data.products.filter(p => {
+        if (state.prodFilter === 'live' && !(p.live && p.stock > 0)) return false;
+        if (state.prodFilter === 'paused' && (p.live || p.stock <= 0)) return false;
+        if (state.prodFilter === 'sold' && p.stock > 0) return false;
+        if (state.prodFilter === 'custom' && p.seller !== 'me') return false;
+        if (q && !(`${tr(p.name)} ${catName(p.cat)} ${distName(p.district)}`).toLowerCase().includes(q)) return false;
+        return true;
+      });
+      return `<div class="card">
+        <div class="card-h">
+          <div><h2>Product Catalog (${list.length})</h2><p>Pause, restock, delete custom items, or publish new produce</p></div>
+          <button class="btn sm" onclick="openAddProductModal()">＋ Add product</button>
+        </div>
+        <div class="toolbar">
+          <input class="in search-in" placeholder="Search name, category, district…" value="${esc(state.prodQ)}" oninput="state.prodQ=this.value;renderProductsBody()">
+          <div class="seg">
+            ${[['all', 'All'], ['live', 'Live'], ['paused', 'Paused'], ['sold', 'Sold out'], ['custom', 'Custom']].map(([k, l]) =>
+              `<button class="${state.prodFilter === k ? 'on' : ''}" onclick="state.prodFilter='${k}';render()">${l}</button>`
+            ).join('')}
+          </div>
+        </div>
+        <div id="prod-tbl">${renderProductsTable(list)}</div>
+      </div>`;
+    }
+
+    function renderProductsTable(list) {
+      if (!list.length) return `<div class="empty"><b>No matching products</b>Try clearing your filters.</div>`;
+      return `<div class="tbl-wrap"><table>
+        <thead><tr><th>Product</th><th>District</th><th>Seller</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>${list.map(p => {
+          const ph = pPhoto(p);
+          const status = p.stock <= 0 ? '<span class="pill red">Sold out</span>' : p.live ? '<span class="pill ok">Live</span>' : '<span class="pill warn">Paused</span>';
+          return `<tr>
+            <td><div class="item-cell"><div class="thumb">${ph ? `<img src="${esc(ph)}" alt="" loading="lazy">` : (p.emoji || '🥬')}</div><div><b>${esc(tr(p.name))}</b><small>${esc(catName(p.cat))}</small></div></div></td>
+            <td>${esc(distName(p.district))}</td>
+            <td>${esc(sellerName(p.seller))}</td>
+            <td class="num"><b>${lkr(p.price)}</b>/${esc(p.unit)}</td>
+            <td class="num">${p.stock} ${esc(p.unit)}</td>
+            <td>${status}</td>
+            <td><div class="row-acts">
+              <button class="btn ghost sm" onclick="openStockModal('${esc(p.id)}')">Stock</button>
+              <button class="btn ${p.live ? 'warn' : 'soft'} sm" ${p.stock <= 0 ? 'disabled' : ''} onclick="toggleProdLive('${esc(p.id)}')">${p.live ? 'Pause' : 'Resume'}</button>
+              ${p.seller === 'me' ? `<button class="btn danger sm" onclick="delCustomProd('${esc(p.id)}')">Del</button>` : ''}
+            </div></td>
+          </tr>`;
+        }).join('')}</tbody></table></div>`;
+    }
+
+    function renderProductsBody() {
+      const box = $('#prod-tbl');
+      if (!box) return;
+      const q = state.prodQ.trim().toLowerCase();
+      const list = data.products.filter(p => {
+        if (state.prodFilter === 'live' && !(p.live && p.stock > 0)) return false;
+        if (state.prodFilter === 'paused' && (p.live || p.stock <= 0)) return false;
+        if (state.prodFilter === 'sold' && p.stock > 0) return false;
+        if (state.prodFilter === 'custom' && p.seller !== 'me') return false;
+        if (q && !(`${tr(p.name)} ${catName(p.cat)} ${distName(p.district)}`).toLowerCase().includes(q)) return false;
+        return true;
+      });
+      box.innerHTML = renderProductsTable(list);
+    }
+
+    function viewEquipment() {
+      const q = state.eqQ.trim().toLowerCase();
+      const list = data.equip.filter(e => !q || `${tr(e.name)} ${e.brand} ${e.model} ${distName(e.district)}`.toLowerCase().includes(q));
+      return `<div class="card">
+        <div class="card-h"><div><h2>Machinery & Equipment (${list.length})</h2><p>View sale/rental fleet across Sri Lanka</p></div></div>
+        <div class="toolbar">
+          <input class="in search-in" placeholder="Search brand, model, district…" value="${esc(state.eqQ)}" oninput="state.eqQ=this.value;render()">
+        </div>
+        <div class="tbl-wrap"><table>
+          <thead><tr><th>Machine</th><th>Category</th><th>District</th><th>Condition</th><th>Pricing</th><th>Status</th><th></th></tr></thead>
+          <tbody>${list.map(e => {
+            const ph = ePhoto(e);
+            const rentStr = e.rent ? Object.entries(e.rent).map(([k, v]) => `${lkr(v)}/${k}`).join(' · ') : '';
+            return `<tr>
+              <td><div class="item-cell"><div class="thumb">${ph ? `<img src="${esc(ph)}" alt="" loading="lazy">` : (e.emoji || '🚜')}</div><div><b>${esc(tr(e.name))}</b><small>${esc(e.brand)} ${esc(e.model)} · ${e.year}</small></div></div></td>
+              <td>${esc(ecatName(e.cat))}</td>
+              <td>${esc(distName(e.district))}</td>
+              <td><span class="pill info">${esc(e.cond)}</span></td>
+              <td class="num">${e.sale ? `<b>${lkr(e.sale)}</b><br>` : ''}<small style="color:var(--fg2)">${esc(rentStr)}</small></td>
+              <td><span class="pill ${e.avail === false ? 'warn' : 'ok'}">${e.avail === false ? 'Unavailable' : 'Available'}</span></td>
+              <td>${e.owner === 'me' ? `<button class="btn danger sm" onclick="delCustomEquip('${esc(e.id)}')">Del</button>` : ''}</td>
+            </tr>`;
+          }).join('')}</tbody></table></div>
+      </div>`;
+    }
+
+    function viewUsers() {
+      const vd = data.verifData;
+      const vPill = data.verif === 2 ? '<span class="pill ok">Verified ✓</span>' : data.verif === 1 ? '<span class="pill warn">Pending review</span>' : '<span class="pill muted">Not submitted</span>';
+      return `
+        <div class="card">
+          <div class="card-h">
+            <div><h2>NIC Verification Queue</h2><p>Approve or reject the user's submitted identity verification</p></div>
+            ${vPill}
+          </div>
+          ${vd ? `
+            <div style="display:flex;flex-wrap:wrap;gap:18px;font-size:13.5px;margin-bottom:10px">
+              <div><small style="color:var(--fg2);display:block">Full Name</small><b>${esc(vd.name || data.user.name || '—')}</b></div>
+              <div><small style="color:var(--fg2);display:block">NIC (masked)</small><b class="mono">${esc(vd.nicMasked || '—')}</b></div>
+              <div><small style="color:var(--fg2);display:block">District</small><b>${esc(distName(vd.district))}</b></div>
+              <div><small style="color:var(--fg2);display:block">Submitted</small><b>${vd.submittedAt ? fmtDT(vd.submittedAt) : '—'}</b></div>
+            </div>
+            ${(vd.front || vd.back || vd.selfie) ? `<div class="nic-imgs">
+              ${vd.front ? `<img src="${esc(vd.front)}" alt="NIC front">` : ''}
+              ${vd.back ? `<img src="${esc(vd.back)}" alt="NIC back">` : ''}
+              ${vd.selfie ? `<img src="${esc(vd.selfie)}" alt="Selfie">` : ''}
+            </div>` : ''}
+          ` : `<p style="font-size:13.5px;color:var(--fg2);margin-bottom:12px">No NIC document has been submitted yet in the app. You can still toggle the verification status manually for testing.</p>`}
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+            <button class="btn sm" onclick="setVerifStatus(2)">✓ Approve (Verify)</button>
+            <button class="btn warn sm" onclick="setVerifStatus(1)">Mark Pending</button>
+            <button class="btn danger sm" onclick="setVerifStatus(0)">Reject / Reset</button>
+          </div>
+        </div>
+
+        <div class="grid-eq">
+          <div class="card">
+            <div class="card-h"><div><h2>Registered Accounts (${data.accounts.length})</h2><p>Local accounts saved in app storage</p></div></div>
+            ${data.accounts.length ? `<div class="tbl-wrap"><table>
+              <thead><tr><th>User</th><th>Email</th><th>Provider</th></tr></thead>
+              <tbody>${data.accounts.map(a => `<tr><td><b>${esc(a.username ? '@' + a.username : a.name)}</b></td><td>${esc(a.email || a.phone || '—')}</td><td><span class="pill info">${esc(a.provider || 'email')}</span></td></tr>`).join('')}</tbody>
+            </table></div>` : `<div class="empty"><b>No signed-up accounts yet</b>Current session: ${data.authed ? esc(data.user.name || data.user.username || 'Signed in') : 'Guest'}.</div>`}
+          </div>
+
+          <div class="card">
+            <div class="card-h"><div><h2>Marketplace Sellers (${data.sellers.length})</h2><p>Active farms, owners & suppliers</p></div></div>
+            <div class="tbl-wrap"><table>
+              <thead><tr><th>Seller</th><th>District</th><th>Rating</th><th>Badge</th></tr></thead>
+              <tbody>${data.sellers.map(s => `<tr><td><b>${esc(s.name)}</b></td><td>${esc(distName(s.district))}</td><td class="num">★ ${s.r ? s.r.toFixed(1) : 'New'}</td><td><span class="pill ${s.v ? 'ok' : 'muted'}">${s.v ? 'Verified' : 'Standard'}</span></td></tr>`).join('')}</tbody>
+            </table></div>
+          </div>
+        </div>`;
+    }
+
+    function viewWallet() {
+      const w = data.wallet;
+      const totIn = w.txns.filter(x => x.dir === 'in').reduce((a, x) => a + (+x.amt || 0), 0);
+      const totOut = w.txns.filter(x => x.dir === 'out').reduce((a, x) => a + (+x.amt || 0), 0);
+      const txns = w.txns.filter(x => state.wFilter === 'all' || x.dir === state.wFilter);
+      const cRate = data.commission;
+      const sellerCom = Math.round(data.gross * cRate / 100);
+      const equipCom = Math.round(data.eEarn * cRate / 100);
+      const sellerAvail = Math.max(0, data.gross - sellerCom - data.withdrawn);
+      const presets = [0, 2.5, 5, 7.5, 10, 15];
+
+      return `
+        <div class="wallet-banner">
+          <div>
+            <small>ZFARM Wallet Balance (Live Sync)</small>
+            <div class="big">${lkr(w.balance)}</div>
+          </div>
+          <div class="wallet-banner-stats">
+            <div><small>Total Money In</small><b>${lkr(totIn)}</b></div>
+            <div><small>Total Money Out</small><b>${lkr(totOut)}</b></div>
+            <div><small>Saved Methods</small><b>${w.banks.length} bank · ${w.cards.length} card</b></div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn" style="background:#fff;color:#0f5623" onclick="openWalletAdjustModal('in')">＋ Credit</button>
+            <button class="btn" style="background:rgba(255,255,255,.18);color:#fff" onclick="openWalletAdjustModal('out')">− Debit</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h">
+            <div><h2>Platform Commission Rate</h2><p>Applies live across Seller Earnings, Equipment Rentals, Wallet payout & About page</p></div>
+            <span class="pill ok" id="com-badge">${cRate}% active</span>
+          </div>
+          <div class="grid-eq" style="align-items:start">
+            <div style="display:flex;flex-direction:column;gap:12px">
+              <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
+                <label class="field" style="flex:1;min-width:140px">Commission percentage (0–50%)
+                  <input id="com-in" class="in" type="number" min="0" max="50" step="0.5" value="${cRate}" oninput="previewCommission(this.value)">
+                </label>
+                <button class="btn" onclick="saveCommission()">Save commission</button>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                ${presets.map(p => `<button class="btn ${p === cRate ? 'soft' : 'ghost'} sm" onclick="pickCommission(${p})">${p}%</button>`).join('')}
+              </div>
+            </div>
+            <div style="background:var(--surface2);border:1px solid var(--sep);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:7px;font-size:13px">
+              <div style="display:flex;justify-content:space-between"><span style="color:var(--fg2)">Seller gross sales</span><b class="num">${lkr(data.gross)}</b></div>
+              <div style="display:flex;justify-content:space-between"><span style="color:var(--fg2)">Seller commission (<span id="com-p1">${cRate}</span>%)</span><b class="num" style="color:var(--warn)" id="com-seller">−${lkr(sellerCom)}</b></div>
+              <div style="display:flex;justify-content:space-between"><span style="color:var(--fg2)">Available seller payout</span><b class="num" style="color:var(--ok)" id="com-avail">${lkr(sellerAvail)}</b></div>
+              <div style="height:1px;background:var(--sep);margin:2px 0"></div>
+              <div style="display:flex;justify-content:space-between"><span style="color:var(--fg2)">Equipment rental fee (<span id="com-p2">${cRate}</span>%)</span><b class="num" style="color:var(--warn)" id="com-equip">−${lkr(equipCom)}</b></div>
+              <div style="display:flex;justify-content:space-between"><span style="color:var(--fg2)">Total platform revenue</span><b class="num" id="com-tot">${lkr(sellerCom + equipCom)}</b></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h">
+            <div><h2>Wallet Transaction Ledger (${txns.length})</h2><p>All credits, purchases, refunds, withdrawals & transfers</p></div>
+            <div class="seg">
+              ${[['all', 'All'], ['in', 'Money in'], ['out', 'Money out']].map(([k, l]) =>
+                `<button class="${state.wFilter === k ? 'on' : ''}" onclick="state.wFilter='${k}';render()">${l}</button>`
+              ).join('')}
+            </div>
+          </div>
+          ${txns.length ? `<div class="tbl-wrap"><table>
+            <thead><tr><th>Tx ID</th><th>Description</th><th>Reference</th><th>Method</th><th>Date</th><th style="text-align:right">Amount</th></tr></thead>
+            <tbody>${txns.map(tx => `<tr>
+              <td class="mono">${esc(tx.id)}</td>
+              <td><b>${esc(tr(tx.title))}</b>${tx.note ? `<br><small style="color:var(--fg2)">${esc(tx.note)}</small>` : ''}</td>
+              <td class="mono">${esc(tx.ref || '—')}</td>
+              <td><span class="pill muted">${esc(tx.method || 'wallet')}</span></td>
+              <td>${fmtDT(tx.ts)}</td>
+              <td class="num" style="text-align:right;font-weight:700;color:${tx.dir === 'in' ? 'var(--ok)' : 'var(--fg)'}">${tx.dir === 'in' ? '+' : '−'}${lkr(tx.amt)}</td>
+            </tr>`).join('')}</tbody></table></div>` : `<div class="empty">No wallet transactions in this filter.</div>`}
+        </div>
+
+        <div class="grid-eq">
+          <div class="card">
+            <div class="card-h"><div><h2>Saved Bank Accounts (${w.banks.length})</h2></div></div>
+            ${w.banks.length ? `<div class="act-list">${w.banks.map(b => `<div class="act-item"><span class="act-ic">🏦</span><div class="act-body"><b>${esc(b.bank)}</b><span>${esc(b.holder)} · ${esc(b.acc)}${b.branch ? ' · ' + esc(b.branch) : ''}</span></div>${b.isDefault ? '<span class="pill ok">Default</span>' : ''}</div>`).join('')}</div>` : `<div class="empty">No saved bank accounts.</div>`}
+          </div>
+          <div class="card">
+            <div class="card-h"><div><h2>Saved Cards (${w.cards.length})</h2></div></div>
+            ${w.cards.length ? `<div class="act-list">${w.cards.map(c => `<div class="act-item"><span class="act-ic">💳</span><div class="act-body"><b>${esc(c.brand)} •••• ${esc(c.last4)}</b><span>${esc(c.holder)} · Exp ${esc(c.exp)}</span></div>${c.isDefault ? '<span class="pill ok">Default</span>' : ''}</div>`).join('')}</div>` : `<div class="empty">No saved cards.</div>`}
+          </div>
+        </div>`;
+    }
+
+    function viewNotifs() {
+      return `
+        <div class="card">
+          <div class="card-h"><div><h2>Send App Broadcast</h2><p>Pushes a notification directly to the user's ZFARM notification bell</p></div></div>
+          <div style="display:flex;flex-direction:column;gap:12px;max-width:620px">
+            <label class="field">Message<textarea id="bc-msg" class="ta" placeholder="e.g. Heavy rain advisory in Nuwara Eliya — secure harvested produce."></textarea></label>
+            <div class="form-grid">
+              <label class="field">Icon
+                <select id="bc-ic" class="sel">
+                  <option value="bell">Bell</option>
+                  <option value="sun">Weather / Alert</option>
+                  <option value="chart">Market Price</option>
+                  <option value="wallet">Wallet / Promo</option>
+                  <option value="shield">Security / NIC</option>
+                </select>
+              </label>
+              <label class="field">Accent Color
+                <select id="bc-col" class="sel">
+                  <option value="#34c759">Green</option>
+                  <option value="#007aff">Blue</option>
+                  <option value="#ff9500">Orange</option>
+                  <option value="#ff3b30">Red</option>
+                  <option value="#af52de">Purple</option>
+                </select>
+              </label>
+            </div>
+            <div><button class="btn" onclick="sendBroadcast()">Send Notification</button></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h">
+            <div><h2>Notification History (${data.notifs.length})</h2></div>
+            ${data.notifs.length ? `<button class="btn danger sm" onclick="clearNotifs()">Clear all</button>` : ''}
+          </div>
+          ${data.notifs.length ? `<div class="act-list">${data.notifs.map(n => `
+            <div class="act-item">
+              <span class="act-ic" style="background:${esc(n.c || '#34c759')}22;color:${esc(n.c || '#34c759')}">●</span>
+              <div class="act-body"><b>${esc(tr(n.t))}</b><span>${fmtDT(n.ts)}</span></div>
+              <span class="pill ${n.read ? 'muted' : 'ok'}">${n.read ? 'Read' : 'Unread'}</span>
+            </div>`).join('')}</div>` : `<div class="empty">No notifications logged.</div>`}
+        </div>`;
+    }
+
+    function viewSettings() {
+      const sizeKb = ((localStorage.getItem(STATE_KEY) || '').length / 1024).toFixed(1);
+      return `<div class="grid-eq">
+        <div class="card">
+          <div class="card-h"><div><h2>Backup & Restore</h2><p>Current local storage snapshot: <b>${sizeKb} KB</b> (<code>${STATE_KEY}</code>)</p></div></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn" onclick="exportBackup()">⬇ Export JSON Backup</button>
+            <label class="btn ghost" style="cursor:pointer">⬆ Import JSON Backup<input type="file" accept="application/json,.json" hidden onchange="importBackup(this)"></label>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-h"><div><h2>Danger Zone</h2><p>Resets all ZFARM local demo data (orders, custom listings, wallet, addresses)</p></div></div>
+          <button class="btn danger" onclick="confirmResetAll()">Reset All Demo Data</button>
+        </div>
+      </div>`;
+    }
+
+    const META = {
+      overview: ['Dashboard', 'Live overview of ZFARM marketplace data'],
+      orders: ['Orders & Bookings', 'Manage buyer orders, seller requests & equipment rentals'],
+      products: ['Products', 'Monitor stock, toggle availability & publish new listings'],
+      equipment: ['Equipment', 'Oversee farm machinery available for sale or rent'],
+      users: ['Users & NIC', 'Verify identity submissions and browse marketplace sellers'],
+      wallet: ['Wallet & Payouts', 'Inspect balance, ledger & apply manual credits/debits'],
+      notifs: ['Broadcasts', 'Push announcements straight to the ZFARM notification bell'],
+      settings: ['Data & Backup', 'Export, import or reset local prototype storage']
+    };
+
+    function render() {
+      renderNav();
+      const [title, sub] = META[state.tab] || META.overview;
+      $('#page-title').textContent = title;
+      $('#page-sub').textContent = sub;
+      const views = {
+        overview: viewOverview,
+        orders: viewOrders,
+        products: viewProducts,
+        equipment: viewEquipment,
+        users: viewUsers,
+        wallet: viewWallet,
+        notifs: viewNotifs,
+        settings: viewSettings
+      };
+      $('#content').innerHTML = (views[state.tab] || viewOverview)();
+    }
+
+    /* ---- Admin Actions ---- */
+    function advanceBuyerOrder(id) {
+      const o = data.orders.find(x => x.id === id);
+      if (!o || o.status >= 4) return;
+      o.status++;
+      o.ts = o.ts || [];
+      o.ts[o.status] = Date.now();
+      if (o.status === 4) o.paid = true;
+      pushNotif('truck', '#007aff', `${o.id} updated to ${ST_LABELS[o.status]}`);
+      saveSnap();
+      render();
+      toast(`${o.id} → ${ST_LABELS[o.status]}`);
+    }
+
+    function cancelBuyerOrder(id) {
+      const o = data.orders.find(x => x.id === id);
+      if (!o || o.cancelled) return;
+      o.cancelled = 1;
+      o.items.forEach(i => {
+        const p = data.products.find(x => x.id == i.id);
+        if (p) {
+          p.stock = Math.max(0, (p.stock || 0) + i.q);
+          if (p.stock > 0 && p.soldOut) { p.soldOut = false; p.live = true; }
+        }
+      });
+      if (o.pay === 'wallet' && o.paid) {
+        data.wallet.balance = Math.round(data.wallet.balance + (+o.total || 0));
+        data.wallet.txns.unshift({ id: 'WTX-' + (1000 + data.nextId++), type: 'refund', dir: 'in', amt: Math.round(+o.total || 0), title: ['Order refund', 'ඇණවුම් ආපසු ගෙවීම', 'ஆர்டர் பணம் திரும்ப'], ref: o.id, method: 'wallet', note: 'Admin cancellation', ts: Date.now() });
+        pushNotif('wallet', '#30b0c7', `${lkr(o.total)} refunded for ${o.id}`);
+      }
+      saveSnap();
+      render();
+      toast(`Cancelled ${o.id}${o.pay === 'wallet' && o.paid ? ' & refunded wallet' : ''}`);
+    }
+
+    function setSellerOrder(id, st) {
+      const o = data.sOrders.find(x => x.id === id);
+      if (!o) return;
+      o.st = st;
+      if (st === 4) data.gross += (+o.amt || 0);
+      saveSnap();
+      render();
+      toast(`${id} updated`);
+    }
+
+    function setBookingSt(id, st) {
+      const b = data.bookings.find(x => x.id === id);
+      if (!b) return;
+      if (st === 'cancelled' && b.depPaidVia === 'wallet' && b.dep > 0) {
+        data.wallet.balance = Math.round(data.wallet.balance + b.dep);
+        data.wallet.txns.unshift({ id: 'WTX-' + (1000 + data.nextId++), type: 'refund', dir: 'in', amt: b.dep, title: ['Deposit refund', 'තැන්පතු ආපසු ගෙවීම', 'வைப்புத்தொகை திரும்ப'], ref: b.id, method: 'wallet', note: 'Admin cancellation', ts: Date.now() });
+        b.depPaidVia = '';
+      }
+      b.st = st;
+      saveSnap();
+      render();
+      toast(`${id} → ${st}`);
+    }
+
+    function toggleProdLive(id) {
+      const p = data.products.find(x => String(x.id) === String(id));
+      if (!p || p.stock <= 0) return;
+      p.live = !p.live;
+      saveSnap();
+      render();
+      toast(`${tr(p.name)} is now ${p.live ? 'Live' : 'Paused'}`);
+    }
+
+    function openStockModal(id) {
+      const p = data.products.find(x => String(x.id) === String(id));
+      if (!p) return;
+      openModal(`
+        <div class="modal-h"><h3>Adjust Stock</h3><button class="btn ghost sm" onclick="closeModal()">✕</button></div>
+        <p style="font-size:13.5px;color:var(--fg2)"><b>${esc(tr(p.name))}</b> · Current: ${p.stock} ${esc(p.unit)}</p>
+        <label class="field">New stock quantity (${esc(p.unit)})
+          <input id="m-stock" class="in" type="number" min="0" value="${p.stock}">
+        </label>
+        <div class="modal-f">
+          <button class="btn ghost sm" onclick="closeModal()">Cancel</button>
+          <button class="btn sm" onclick="saveStock('${esc(p.id)}')">Save stock</button>
+        </div>`);
+    }
+
+    function saveStock(id) {
+      const p = data.products.find(x => String(x.id) === String(id));
+      if (!p) return;
+      const n = Math.max(0, parseInt($('#m-stock').value, 10) || 0);
+      p.stock = n;
+      if (n <= 0) { p.live = false; p.soldOut = true; }
+      else if (p.soldOut) { p.soldOut = false; p.live = true; }
+      saveSnap();
+      closeModal();
+      render();
+      toast(`Stock updated to ${n} ${p.unit}`);
+    }
+
+    function delCustomProd(id) {
+      data.products = data.products.filter(p => String(p.id) !== String(id));
+      saveSnap();
+      render();
+      toast('Custom product deleted');
+    }
+
+    function delCustomEquip(id) {
+      data.equip = data.equip.filter(e => String(e.id) !== String(id));
+      saveSnap();
+      render();
+      toast('Custom equipment deleted');
+    }
+
+    function openAddProductModal() {
+      const cats = (typeof CATS !== 'undefined' ? CATS : []).map(c => `<option value="${esc(c.id)}">${esc(tr(c.n))}</option>`).join('');
+      const dists = (typeof DIST !== 'undefined' ? DIST : []).map(d => `<option value="${esc(d.id)}">${esc(tr(d.n))}</option>`).join('');
+      openModal(`
+        <div class="modal-h"><h3>Add New Product</h3><button class="btn ghost sm" onclick="closeModal()">✕</button></div>
+        <div class="form-grid">
+          <label class="field">Product name<input id="np-name" class="in" placeholder="e.g. Organic Carrot"></label>
+          <label class="field">Emoji icon<input id="np-emoji" class="in" value="🥕" maxlength="4"></label>
+          <label class="field">Category<select id="np-cat" class="sel">${cats}</select></label>
+          <label class="field">District<select id="np-dist" class="sel">${dists}</select></label>
+          <label class="field">Price (LKR)<input id="np-price" class="in" type="number" min="1" value="350"></label>
+          <label class="field">Stock qty<input id="np-stock" class="in" type="number" min="1" value="100"></label>
+        </div>
+        <label class="field">Unit
+          <select id="np-unit" class="sel"><option value="kg">kg</option><option value="g">g</option><option value="unit">unit</option><option value="bundle">bundle</option><option value="bag">bag</option><option value="litre">litre</option></select>
+        </label>
+        <div class="modal-f">
+          <button class="btn ghost sm" onclick="closeModal()">Cancel</button>
+          <button class="btn sm" onclick="saveNewProduct()">Publish</button>
+        </div>`);
+    }
+
+    function saveNewProduct() {
+      const name = $('#np-name').value.trim();
+      const price = Math.max(1, parseInt($('#np-price').value, 10) || 0);
+      const stock = Math.max(1, parseInt($('#np-stock').value, 10) || 0);
+      if (!name) { toast('Enter a product name'); return; }
+      const p = {
+        id: data.nextId++,
+        name: [name, name, name],
+        cat: $('#np-cat').value,
+        district: $('#np-dist').value,
+        price,
+        stock,
+        unit: $('#np-unit').value,
+        emoji: $('#np-emoji').value.trim() || '🥬',
+        hue: Math.floor(Math.random() * 360),
+        seller: 'me',
+        rating: 5,
+        live: true,
+        soldOut: false
+      };
+      data.products.unshift(p);
+      pushNotif('bag', '#34c759', `Admin published: ${name}`);
+      saveSnap();
+      closeModal();
+      state.tab = 'products';
+      render();
+      toast(`Published "${name}"`);
+    }
+
+    function setVerifStatus(v) {
+      data.verif = v;
+      const me = data.sellers.find(s => s.id === 'me');
+      if (me) me.v = v === 2 ? 1 : 0;
+      const msg = v === 2 ? 'Your NIC verification is approved!' : v === 1 ? 'Your NIC verification is under review.' : 'Your NIC verification was reset.';
+      pushNotif('shield', v === 2 ? '#34c759' : v === 1 ? '#ff9500' : '#ff3b30', msg);
+      saveSnap();
+      render();
+      toast(`Verification status set to ${v === 2 ? 'Verified' : v === 1 ? 'Pending' : 'Reset'}`);
+    }
+
+    function openWalletAdjustModal(dir) {
+      openModal(`
+        <div class="modal-h"><h3>${dir === 'in' ? 'Credit Wallet' : 'Debit Wallet'}</h3><button class="btn ghost sm" onclick="closeModal()">✕</button></div>
+        <p style="font-size:13.5px;color:var(--fg2)">Current balance: <b>${lkr(data.wallet.balance)}</b></p>
+        <label class="field">Amount (LKR)<input id="wa-amt" class="in" type="number" min="1" placeholder="1000"></label>
+        <label class="field">Reason / Note<input id="wa-note" class="in" placeholder="e.g. Admin bonus / adjustment"></label>
+        <div class="modal-f">
+          <button class="btn ghost sm" onclick="closeModal()">Cancel</button>
+          <button class="btn ${dir === 'out' ? 'danger' : ''} sm" onclick="applyWalletAdjust('${dir}')">${dir === 'in' ? 'Credit funds' : 'Debit funds'}</button>
+        </div>`);
+    }
+
+    function applyWalletAdjust(dir) {
+      const amt = Math.round(parseFloat($('#wa-amt').value) || 0);
+      const note = $('#wa-note').value.trim() || 'Admin adjustment';
+      if (!(amt > 0)) { toast('Enter a valid amount'); return; }
+      if (dir === 'out' && amt > data.wallet.balance) { toast('Amount exceeds balance'); return; }
+      data.wallet.balance = Math.round(data.wallet.balance + (dir === 'in' ? amt : -amt));
+      data.wallet.txns.unshift({
+        id: 'WTX-' + (1000 + data.nextId++),
+        type: dir === 'in' ? 'topup' : 'withdraw',
+        dir,
+        amt,
+        title: dir === 'in' ? ['Admin credit', 'පරිපාලක බැර කිරීම', 'நிர்வாக வரவு'] : ['Admin debit', 'පරිපාලක හර කිරීම', 'நிர்வாக பற்று'],
+        ref: 'ADM-' + (10000 + data.nextId++),
+        method: 'wallet',
+        note,
+        ts: Date.now()
+      });
+      pushNotif('wallet', dir === 'in' ? '#34c759' : '#ff9500', `${lkr(amt)} ${dir === 'in' ? 'credited to' : 'debited from'} ZFARM Wallet (${note})`);
+      saveSnap();
+      closeModal();
+      render();
+      toast(`Wallet ${dir === 'in' ? 'credited' : 'debited'} ${lkr(amt)}`);
+    }
+
+    function previewCommission(raw) {
+      const val = Math.max(0, Math.min(50, Number(raw) || 0));
+      const sCom = Math.round(data.gross * val / 100);
+      const eCom = Math.round(data.eEarn * val / 100);
+      const avail = Math.max(0, data.gross - sCom - data.withdrawn);
+      const set = (id, txt) => { const el = $(id); if (el) el.textContent = txt; };
+      set('#com-p1', val);
+      set('#com-p2', val);
+      set('#com-seller', '−' + lkr(sCom));
+      set('#com-equip', '−' + lkr(eCom));
+      set('#com-avail', lkr(avail));
+      set('#com-tot', lkr(sCom + eCom));
+    }
+
+    function pickCommission(val) {
+      const inp = $('#com-in');
+      if (inp) inp.value = val;
+      previewCommission(val);
+    }
+
+    function saveCommission() {
+      const inp = $('#com-in');
+      const raw = Number(inp ? inp.value : data.commission);
+      if (Number.isNaN(raw) || raw < 0 || raw > 50) {
+        toast('Enter a commission between 0% and 50%');
+        return;
+      }
+      const rate = Math.round(raw * 10) / 10;
+      data.commission = rate;
+      pushNotif('chart', '#007aff', `Platform commission updated to ${rate}%`);
+      saveSnap();
+      render();
+      toast(`Commission updated to ${rate}%`);
+    }
+
+    function sendBroadcast() {
+      const msg = $('#bc-msg').value.trim();
+      if (!msg) { toast('Enter a message first'); return; }
+      pushNotif($('#bc-ic').value, $('#bc-col').value, msg);
+      saveSnap();
+      render();
+      toast('Broadcast sent to app notifications');
+    }
+
+    function clearNotifs() {
+      data.notifs = [];
+      saveSnap();
+      render();
+      toast('Notifications cleared');
+    }
+
+    function exportBackup() {
+      const blob = new Blob([localStorage.getItem(STATE_KEY) || '{}'], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `zfarm-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      toast('Backup exported');
+    }
+
+    function importBackup(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const parsed = JSON.parse(String(r.result || '{}'));
+          if (!parsed || typeof parsed !== 'object') throw new Error('Invalid JSON');
+          localStorage.setItem(STATE_KEY, JSON.stringify(parsed));
+          syncFromStorage(false);
+          toast('Backup imported successfully');
+        } catch (e) {
+          toast('Invalid JSON backup file');
+        }
+      };
+      r.readAsText(file);
+      input.value = '';
+    }
+
+    function confirmResetAll() {
+      openModal(`
+        <div class="modal-h"><h3>Reset All Demo Data?</h3><button class="btn ghost sm" onclick="closeModal()">✕</button></div>
+        <p style="font-size:13.5px;color:var(--fg2)">This clears <code>${STATE_KEY}</code> from local storage, including custom products, orders, wallet history, addresses, and NIC verification status.</p>
+        <div class="modal-f">
+          <button class="btn ghost sm" onclick="closeModal()">Cancel</button>
+          <button class="btn danger sm" onclick="doResetAll()">Reset everything</button>
+        </div>`);
+    }
+
+    function doResetAll() {
+      localStorage.removeItem(STATE_KEY);
+      closeModal();
+      syncFromStorage(false);
+      toast('All demo data reset');
+    }
+
+    /* ---- Boot ---- */
+    loadSnap();
+    render();
+  </script>
+</body>
+</html>
